@@ -26,9 +26,11 @@
 // the DMA channel interrupts too when DMA is used.
 //
 // Reads use HAL_SPI_Receive_*(), which on a full-duplex master clocks
-// out the receive buffer's own contents as it goes; a W5500 ignores
-// MOSI during the data phase of a read. It completes through
-// HAL_SPI_RxCpltCallback, which Stm32SpiItCallbacks.cpp provides.
+// out the receive buffer's own contents as it goes, so the buffer is
+// zeroed first and 0x00 goes out: a W5500 ignores MOSI during a read's
+// data phase, but an ATWINC1500 takes a byte there as a new command. It
+// completes through HAL_SPI_RxCpltCallback, which Stm32SpiItCallbacks.cpp
+// provides.
 class Stm32HalSpiBlockTransport : public FreeRtosTransport<SpiBlockTransport> {
 public:
     Stm32HalSpiBlockTransport(SPI_HandleTypeDef* hspi, GPIO_TypeDef* csPort, uint16_t csPin,
