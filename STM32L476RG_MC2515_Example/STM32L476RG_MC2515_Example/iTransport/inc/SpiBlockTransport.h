@@ -38,7 +38,8 @@ protected:
     // Return true once *issued*. Each must end in onTransferComplete(),
     // from the SPI interrupt or directly. halTransmit() never writes to
     // `tx`; it is non-const only because older HAL versions take it so.
-    // halReceive() clocks out whatever it likes while it receives.
+    // halReceive() clocks out 0x00 while it receives: some chips (the
+    // ATWINC1500) read what arrives on MOSI meanwhile as a new command.
     virtual bool halTransmit(uint8_t* tx, uint16_t len) = 0;
     virtual bool halReceive(uint8_t* rx, uint16_t len) = 0;
     virtual void halCsLow() = 0;

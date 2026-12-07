@@ -387,6 +387,10 @@ edit the copies here.
   Rebuilt on 2026-10-26 with the xPack arm-none-eabi-gcc 13.3.1, the same
   flags (-Os, ITRANSPORT_DEBUG=2), without warnings in all three settings:
   117 to 120 KB flash.
+  Rebuilt on 2026-12-07 after the sync from Claude-iTransport b4fdf6f, with
+  the xPack arm-none-eabi-gcc 14.2.1 and the `.cproject`'s settings, and
+  linked with its linker script: no warnings at -O0 or -Os in all three
+  settings, 117 to 121 KB flash at -Os, 52 KB RAM.
 * **Stacks:** estimated from `-fstack-usage`, about 1.3 KB of each sensor
   thread's 2 KB, and less for sensorTask. Newlib's printf frames are a guess,
   not measured.

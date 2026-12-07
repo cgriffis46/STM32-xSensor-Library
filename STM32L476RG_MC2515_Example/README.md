@@ -99,6 +99,8 @@ Bus-off: the driver goes back on the bus after a second by itself
 
 Built with arm-none-eabi-gcc from the `.cproject`'s settings (-O0 and -Os,
 with and without loopback, no warnings in the application or the drivers):
-38 KB flash at -Os, 26 KB RAM with the 16 KB FreeRTOS heap. Not opened in
+38 KB flash at -Os, 26 KB RAM with the 16 KB FreeRTOS heap. Rebuilt on
+2026-12-07 after the sync from Claude-iTransport b4fdf6f (xPack GCC 14.2.1,
+-O0 and -Os, default settings, linked): no warnings, 37 KB flash at -Os. Not opened in
 STM32CubeIDE here, and not run on the board yet. The driver's own tests (a
 simulated MCP2515 and bus) are in Claude-iTransport.
