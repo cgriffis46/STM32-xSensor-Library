@@ -1,7 +1,7 @@
 Vendored from https://github.com/cgriffis46/Claude-iTransport
-commit b26700b (main, 2026-12-08; MIT, see iTransport/LICENSE); first
+commit dc9e55c (main, 2026-12-08; MIT, see iTransport/LICENSE); first
 copied at 94c4089 and 1f091b5 (with the two branches below), the same files
-brought up to efac73d (unchanged at b26700b), where both branches are merged.
+brought up to efac73d (unchanged at dc9e55c), where both branches are merged.
 
 Copied unchanged; only the files this example needs:
 
