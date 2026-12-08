@@ -1,6 +1,6 @@
 Vendored from https://github.com/cgriffis46/Claude-iTransport
-commit 8f599a3 (main, 2026-12-08; MIT, see iTransport/LICENSE); first
-copied at 530961a, the same files brought up to efac73d (unchanged at 8f599a3).
+commit b26700b (main, 2026-12-08; MIT, see iTransport/LICENSE); first
+copied at 530961a, the same files brought up to efac73d (unchanged at b26700b).
 
 Copied unchanged; only the files this example needs:
 
