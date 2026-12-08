@@ -1,5 +1,5 @@
 Vendored from https://github.com/cgriffis46/Claude-iTransport
-commit dc9e55c (main, 2026-12-07; MIT, see iTransport/LICENSE), by
+commit 19b1912 (main, 2026-12-07; MIT, see iTransport/LICENSE), by
 ../sync_from_claude_itransport.sh. Copied unchanged:
 
   iTransport/inc, src            <- iTransport/itransport/inc, src
