@@ -1,5 +1,6 @@
 Vendored from https://github.com/cgriffis46/Claude-iTransport
-commit 530961a (main, 2026-10-12; MIT, see iTransport/LICENSE).
+commit efac73d (main, 2026-12-08; MIT, see iTransport/LICENSE); first
+copied at 530961a, the same files brought up to efac73d.
 
 Copied unchanged; only the files this example needs:
 
@@ -9,7 +10,8 @@ Copied unchanged; only the files this example needs:
   iTransport/hw/stm32/inc, src   <- iTransport/itransport/hw/stm32
                                     (Stm32HalUartTransport and the HAL UART
                                     interrupt callbacks)
-  isensor/inc                    <- isensor/inc/SensorStateMachine.h
+  isensor/inc                    <- isensor/inc/SensorStateMachine.h, RtcDate.h
+                                    (the date code ds1307 shares with ds3231)
   isensor/nmea                   <- isensor/nmea (NmeaParser, ByteRing)
   isensor/teseo                  <- isensor/teseo (teseo, xteseo, Pstm)
   isensor/ds1307                 <- isensor/ds1307 (inc/ds1307.h, src); only for

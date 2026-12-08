@@ -1,3 +1,4 @@
+#include <cstring>
 #include "Stm32HalSpiBlockTransport.h"
 
 void Stm32HalSpiBlockTransport::halCsLow()  { HAL_GPIO_WritePin(csGpio(), csPin_, GPIO_PIN_RESET); }
@@ -16,6 +17,12 @@ bool Stm32HalSpiBlockTransport::halTransmit(uint8_t* tx, uint16_t len) {
 
 bool Stm32HalSpiBlockTransport::halReceive(uint8_t* rx, uint16_t len) {
     flushRx();
+    // ST's HAL_SPI_Receive_IT/_DMA, in full-duplex master mode, transmit
+    // the receive buffer itself (HAL_SPI_TransmitReceive_*(pData, pData)),
+    // so whatever it held went out on MOSI: the byte just read, to an
+    // ATWINC1500 the start of a new command. Zeros go out instead, as
+    // SpiBlockTransport asks.
+    std::memset(rx, 0, len);
     // A full-duplex master's receive is a transmit-and-receive
     // underneath, so DMA needs both channels.
     if (len >= dmaThreshold_ && hspi()->hdmarx != nullptr && hspi()->hdmatx != nullptr) {

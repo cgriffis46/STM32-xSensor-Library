@@ -84,6 +84,11 @@ public:
     // unixMs (UTC, ms since 1970) at atMs on the ms counter poll() is
     // given — or not.
     virtual void timeReceived(bool ok, uint64_t unixMs, uint32_t atMs) = 0;
+
+    // The end of iWifiDevice::scan(): count networks written (strongest
+    // first), or -1 if the scan failed. A host that never scans needn't
+    // implement it.
+    virtual void scanned(int count) { (void)count; }
 };
 
 // Implemented by a chip driver.
@@ -150,8 +155,25 @@ public:
 };
 
 // A Wi-Fi module. LinkUp/LinkDown report association.
+// A network a Wi-Fi scan found.
+enum class WifiSecurity : uint8_t { Open, Wep, Wpa, Wpa2, WpaWpa2, Wpa3, Unknown };
+struct WifiNetwork {
+    char         ssid[33] = {0};
+    MacAddress   bssid;
+    int8_t       rssi = 0;      // dBm
+    uint8_t      channel = 0;
+    WifiSecurity security = WifiSecurity::Unknown;
+};
+
 class iWifiDevice : public iNetDevice {
 public:
+    // Starts a scan for networks: up to max of them are written to out
+    // (strongest first; hidden networks left out), and
+    // iNetDeviceHost::scanned() reports the end. out is written only
+    // until then and must last that long. false: not ready, a scan
+    // already running, or no scan in this driver (the default).
+    virtual bool scan(WifiNetwork* out, uint8_t max) { (void)out; (void)max; return false; }
+
     // Join a network. Completes with LinkUp or JoinFailed. The driver
     // copies the strings before returning.
     virtual void join(const char* ssid, const char* passphrase) = 0;

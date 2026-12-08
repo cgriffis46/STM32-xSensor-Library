@@ -135,11 +135,11 @@ protected:
     xNetInterface(iNetDevice& dev, const Config& cfg);
     ~xNetInterface() override;
 
-    enum class Op : uint8_t { Kick, Configure, Connect, Listen, Close, Join, Leave, Resolve, SyncTime };
+    enum class Op : uint8_t { Kick, Configure, Connect, Listen, Close, Join, Leave, Resolve, SyncTime, Scan };
     struct Msg {
         Op        op = Op::Kick;
         uint8_t   sock = 0;
-        uint32_t  id = 0;       // Resolve/SyncTime: whose request
+        uint32_t  id = 0;       // Resolve/SyncTime/Scan: whose request
         uint16_t  port = 0;
         uint16_t  localPort = 0;
         IpAddress ip;
@@ -164,6 +164,10 @@ protected:
     EventGroupHandle_t events_ = nullptr;
 
     iNetDevice& dev_;
+
+    // Waits for bit with answerId == id (answerId written by the driver
+    // thread inside a critical section), up to timeoutMs.
+    bool waitAnswer(EventBits_t bit, const uint32_t& answerId, uint32_t id, uint32_t timeoutMs);
 
 private:
     friend class xClient;
@@ -208,7 +212,6 @@ private:
     void   timeReceived(bool ok, uint64_t unixMs, uint32_t atMs) override;
 
     void startTimeSync(uint32_t id);   // driver thread
-    bool waitAnswer(EventBits_t bit, const uint32_t& answerId, uint32_t id, uint32_t timeoutMs);
 
     Config        cfg_;
     uint8_t       nSockets_ = 0;

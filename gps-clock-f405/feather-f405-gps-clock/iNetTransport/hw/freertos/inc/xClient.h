@@ -63,6 +63,12 @@ public:
     // Received bytes ready to read now.
     size_t available() const;
 
+    // Sleeps up to timeoutMs until there are bytes to read or the
+    // connection is closed, without taking any: for a reader (TLS) that
+    // must only read under a lock it can't hold while it waits. true:
+    // read() won't wait; false: the timeout ran out (or never connected).
+    bool waitReadable(uint32_t timeoutMs);
+
     // Connected, and not yet closed by either end. Data received
     // before a close can still be read after this turns false.
     bool connected() const;

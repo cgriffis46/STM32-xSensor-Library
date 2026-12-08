@@ -1,6 +1,7 @@
 Vendored from https://github.com/cgriffis46/Claude-iTransport
-commit 1f091b5 (main, 2026-10-11; MIT, see iTransport/LICENSE). The files
-first copied at 94c4089 are identical at 1f091b5.
+commit efac73d (main, 2026-12-08; MIT, see iTransport/LICENSE); first
+copied at 94c4089 and 1f091b5 (with the two branches below), the same files
+brought up to efac73d, where both branches are merged.
 
 Copied unchanged; only the files this example needs:
 
@@ -14,22 +15,18 @@ Copied unchanged; only the files this example needs:
                                     (Stm32HalI2CTransport, Stm32HalUartTransport,
                                     Stm32HalSpiBlockTransport and the HAL I2C/UART/SPI
                                     interrupt callbacks)
-  isensor/inc                    <- isensor/inc/SensorStateMachine.h
+  isensor/inc                    <- isensor/inc/SensorStateMachine.h, RtcDate.h
+                                    (the date code ds1307 shares with ds3231)
   isensor/nmea                   <- isensor/nmea (NmeaParser, ByteRing)
   isensor/mtk3339                <- isensor/mtk3339
-  isensor/ds1307                 <- isensor/ds1307 (inc, src); in review as
-                                    cgriffis46/Claude-iTransport#34 (branch
-                                    claude/ds1307-w5500-ntp), the same code as a3cd530
-                                    (with readRam()/writeRam())
+  isensor/ds1307                 <- isensor/ds1307 (inc, src)
   iDisplay/inc, src              <- iDisplay/inc, src (MonoCanvas, iTextSurface, Font5x7, iDisplayDevice)
   iDisplay/ssd1306               <- iDisplay/ssd1306
   iNetTransport/inc              <- iNetTransport/inc (NetTypes, iNetDevice)
   iNetTransport/w5500            <- iNetTransport/w5500 (inc, src)
   iNetTransport/dhcp, dns, sntp  <- iNetTransport/dhcp, dns, sntp (inc, src)
-  iNetTransport/inc/iUdpResponder.h, w5500 (the UDP responder) and
-  sntp/NtpServer                 <- commit 79ad384 on the branch
-                                    claude/w5500-udp-responder, on top of 1f091b5; in review as
-                                    cgriffis46/Claude-iTransport#34 (with the ds1307 driver)
+  iNetTransport/inc/iUdpResponder.h <- iNetTransport/inc (the W5500's UDP responder,
+                                    for sntp/NtpServer)
   iNetTransport/hw/freertos      <- iNetTransport/hw/freertos (xNetInterface, xEthernet, xClient)
 
 OneWireUartTransport is only here because Stm32UartItCallbacks.cpp calls it,
