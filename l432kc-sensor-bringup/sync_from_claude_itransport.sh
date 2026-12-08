@@ -27,6 +27,10 @@ IS_INC="SensorStateMachine.h Barometer.h Thermometer.h Hygrometer.h Altimeter.h 
 # iDisplay: the console's GUI on the PuTTY terminal (xTerminal, xGui, xCell).
 # Whole folders: the linker's --gc-sections drops what isn't called.
 ID_DIRS="inc src gui/inc gui/src hw/freertos/inc hw/freertos/src hmi/inc hmi/src terminal/inc terminal/src"
+# iAuth: xShell (terminal/src) includes its headers, so it is copied into
+# iDisplay/iAuth (compiled with the iDisplay folder; gc'd away when no login
+# is used), with iRadio's header-only Sha256.h in iDisplay/iAuth/crypto/inc.
+IA_DIRS="inc src"
 
 test -d "$IT" || { echo "no $IT: is $SRC a Claude-iTransport checkout?" >&2; exit 1; }
 
@@ -48,6 +52,12 @@ for d in $ID_DIRS; do
   mkdir -p "$DST/iDisplay/$d"
   cp "$SRC/iDisplay/$d/"* "$DST/iDisplay/$d/"
 done
+for d in $IA_DIRS; do
+  mkdir -p "$DST/iDisplay/iAuth/$d"
+  cp "$SRC/iAuth/$d/"* "$DST/iDisplay/iAuth/$d/"
+done
+mkdir -p "$DST/iDisplay/iAuth/crypto/inc"
+cp "$SRC/iRadio/crypto/inc/Sha256.h" "$DST/iDisplay/iAuth/crypto/inc/"
 cp "$SRC/LICENSE" "$DST/iTransport/LICENSE"
 
 COMMIT=$(git -C "$SRC" rev-parse --short HEAD)
@@ -70,6 +80,8 @@ commit $COMMIT ($BRANCH, $DATE; MIT, see iTransport/LICENSE), by
                                     $SENSORS
   iDisplay/<folder>              <- iDisplay/<folder>, for:
                                     $ID_DIRS
+  iDisplay/iAuth/inc, src        <- iAuth/inc, src (xShell's logins)
+  iDisplay/iAuth/crypto/inc      <- iRadio/crypto/inc/Sha256.h
 
 From ST (BSD-3): Drivers/STM32L4xx_HAL_Driver is STMicroelectronics/stm32l4xx_hal_driver
 v1.13.6.

@@ -145,6 +145,22 @@ bool xClient::flush(uint32_t timeoutMs) {
     }
 }
 
+bool xClient::waitReadable(uint32_t timeoutMs) {
+    if (s_ < 0) return false;
+    Net::Slot& k = net_.slot(s_);
+    const TickType_t start = xTaskGetTickCount();
+    const TickType_t total = Net::toTicks(timeoutMs);
+    for (;;) {
+        // Cleared before looking, so bytes that arrive after the look
+        // set it again and end the wait.
+        xEventGroupClearBits(k.ev, Net::kEvRx);
+        if (xStreamBufferBytesAvailable(k.rx) != 0 || (xEventGroupGetBits(k.ev) & Net::kEvClosed) != 0) return true;
+        const TickType_t w = left(start, total);
+        if (w == 0) return false;
+        xEventGroupWaitBits(k.ev, Net::kEvRx | Net::kEvClosed, pdFALSE, pdFALSE, w);
+    }
+}
+
 size_t xClient::available() const {
     if (s_ < 0) return 0;
     return xStreamBufferBytesAvailable(net_.slot(s_).rx);
