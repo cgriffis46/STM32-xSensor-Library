@@ -47,7 +47,11 @@ void xShell::statusLine(char* out, size_t cap) {
     wifi_->status(st);
     out[0] = 0;
     char n[16];
-    if (st.joined) {
+    if (st.accessPoint) {
+        appendText(out, cap, st.joined ? "access point " : "access point starting: ");
+        appendSsid(out, cap, st.ssid);
+        if (st.joined && st.address[0]) { appendText(out, cap, "  "); appendText(out, cap, st.address); }
+    } else if (st.joined) {
         appendText(out, cap, "joined ");
         appendSsid(out, cap, st.ssid);
         snprintf(n, sizeof n, "  %d dBm", st.rssi);
@@ -167,7 +171,46 @@ void xShell::wifiCommand(char** word, uint8_t words, uint32_t nowMs) {
         screenOpen(nowMs);
         return;
     }
-    emitLine("wifi: status, scan, join [n], forget or setup");
+    if (strcmp(sub, "ap") == 0 && words == 2) {
+        char ssid[33] = {0};
+        char pass[64] = {0};
+        if (!wifi_->startAccessPoint(ssid, pass)) {
+            auth::wipe(pass, sizeof pass);
+            emitLine("no access point (refused, or the module isn't ready)");
+            return;
+        }
+        ssid[32] = 0;
+        pass[63] = 0;
+        char line[120] = "";
+        appendText(line, sizeof line, "access point starting: ");
+        appendSsid(line, sizeof line, ssid);
+        appendText(line, sizeof line, pass[0] ? ", password " : ", open");
+        appendText(line, sizeof line, pass);
+        emitLine(line);
+        auth::wipe(pass, sizeof pass);
+        auth::wipe(line, sizeof line);
+        return;
+    }
+    if (strcmp(sub, "trace") == 0 && (words == 2 || words == 3)) {
+        long n = kTraceLines;
+        if (words == 3) {
+            char* end = nullptr;
+            n = strtol(word[2], &end, 10);
+            if (end == word[2] || *end || n < 0 || n > static_cast<long>(kTraceMax)) {
+                char line[48];
+                snprintf(line, sizeof line, "wifi trace [0..%u]", (unsigned)kTraceMax);
+                emitLine(line);
+                return;
+            }
+        }
+        if (!wifi_->trace((unsigned)n)) { emitLine("no trace here"); return; }
+        char line[64];
+        if (n == 0) snprintf(line, sizeof line, "trace off");
+        else snprintf(line, sizeof line, "tracing the next %ld socket answers (see log)", n);
+        emitLine(line);
+        return;
+    }
+    emitLine("wifi: status, scan, join [n], forget, setup, ap or trace [n]");
 }
 
 void xShell::wifiAnswer(char* line) {

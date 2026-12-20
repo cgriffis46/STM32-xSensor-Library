@@ -181,6 +181,21 @@ public:
     // Leave it. Every socket is lost; ends in LinkDown.
     virtual void leave() = 0;
 
+    // Starts an access point of the device's own (a setup network for a
+    // phone): ssid (1..32), a WPA2 passphrase (8..63; empty: open) and a
+    // channel (1..13). Completes with LinkUp, the device's address on that
+    // network reported through addressChanged() first, or JoinFailed. Sockets
+    // then serve the phones on it. join() or leave() ends it (LinkDown).
+    // false: refused (bad arguments, not ready) or no access point in this
+    // driver (the default); no event follows. The strings are copied.
+    virtual bool startAccessPoint(const char* ssid, const char* passphrase, uint8_t channel) {
+        (void)ssid; (void)passphrase; (void)channel;
+        return false;
+    }
+
+    // The link is the device's own access point, not a joined network.
+    virtual bool accessPoint() const { return false; }
+
     // Signal strength of the current network, dBm; 0 when not joined.
     virtual int8_t rssi() const = 0;
 };

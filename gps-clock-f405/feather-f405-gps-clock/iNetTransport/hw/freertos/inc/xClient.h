@@ -73,6 +73,10 @@ public:
     // before a close can still be read after this turns false.
     bool connected() const;
 
+    // The socket's connection or listen has ended (closed, failed, or the
+    // interface closed every socket); also true before the first open.
+    bool closed() const;
+
     // Closes the connection, waiting up to timeoutMs for the close to
     // finish, and gives the socket back. Unread data is discarded.
     void stop(uint32_t timeoutMs = 1000);

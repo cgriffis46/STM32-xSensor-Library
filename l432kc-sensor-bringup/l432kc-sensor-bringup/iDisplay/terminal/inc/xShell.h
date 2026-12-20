@@ -10,6 +10,16 @@
 #include "UserTable.h"
 #include "iUserStore.h"
 #include "iWifiSetup.h"
+#include "iPrograms.h"
+
+// The receive ring's size. 64 holds what a person types; pasting a
+// program's upload lines at 115200 baud while the shell polls every 10 ms
+// needs 256 (tools/prog_upload.py waits for each line's answer and needs
+// none). It changes xShell's layout: define it the same for the library and
+// the application.
+#ifndef XSHELL_RX_BYTES
+#define XSHELL_RX_BYTES 64
+#endif
 
 namespace idisplay {
 
@@ -116,17 +126,40 @@ struct xShellAuth {
 // 2 s and redraws if it changed. A lone Esc counts after 50 ms without the
 // rest of an arrow's sequence. A scan not answered in kScanTimeoutMs
 // counts as failed. About 400 bytes of RAM more (ten networks).
+//
+// Programs (setPrograms(), with logins):
+//
+//   prog                 the stored programs (viewer)
+//   prog status          what runs, its passes, overruns, heap, last error
+//   prog run <name>      start one (operator; one runs at a time)
+//   prog stop            stop it (operator)
+//   prog put <name> <bytes> <crc32>   upload one (admin): the bytes follow
+//                        as base64 lines (up to 64 characters, a multiple
+//                        of 4; 48 keeps a line and its end inside the 64
+//                        byte ring between two polls 10 ms apart at
+//                        115200), each answered "ok <bytes so far>", then a
+//                        line "." saves it if the length and CRC-32 (zlib's,
+//                        8 hex digits) match; Ctrl-C cancels
+//   prog rm <name>       remove one (admin)
+//
+// Upload lines aren't echoed. A bad line ends the upload at once ("upload
+// failed: ..."), the rest swallowed until "." or Ctrl-C; so does
+// kUploadIdleMs without a line. tools/prog_upload.py sends a file this way.
+// The program is replaced only by a complete, checked upload.
 class xShell : public iTransportRxSink {
 public:
     static constexpr size_t kLine = 64;
-    static constexpr size_t kRx = 64;
+    static constexpr size_t kRx = XSHELL_RX_BYTES;
     static constexpr size_t kOut = 512;
     static constexpr size_t kTx = 128;
     static constexpr uint8_t kLogDefault = 10;
     static constexpr uint8_t kMaxNets = 10;
     static constexpr uint32_t kScanTimeoutMs = 20000;
+    static constexpr unsigned kTraceLines = 200;   // wifi trace with no count
+    static constexpr unsigned kTraceMax = 5000;
     static constexpr uint32_t kEscMs = 50;
     static constexpr uint32_t kStatusMs = 2000;
+    static constexpr uint32_t kUploadIdleMs = 30000;
 
     xShell(iTransport& io, xHmi& hmi, const xLogLinesBase* log = nullptr, const char* name = nullptr)
         : io_(io), hmi_(hmi), log_(log), name_(name) {}
@@ -137,6 +170,10 @@ public:
     // Wi-Fi commands and screen (see above); needs logins. The setup
     // outlives the shell.
     void setWifi(iWifiSetup* w) { wifi_ = w; }
+
+    // `prog` commands (see above); needs logins. The programs outlive the shell.
+    void setPrograms(iPrograms* p) { programs_ = p; }
+    bool uploading() const { return ask_ == Ask::ProgData; }
     bool inScreen() const { return screen_ != Screen::Off; }
 
     // Attaches to the transport and prints the greeting and a prompt.
@@ -163,9 +200,9 @@ public:
     void execute(char* line, uint32_t nowMs);
 
 private:
-    enum class Listing : uint8_t { None, Help, Tags, Log, Users, WifiWait, Wifi, Screen };
+    enum class Listing : uint8_t { None, Help, Tags, Log, Users, WifiWait, Wifi, Screen, Programs, ProgStatus };
     // With logins: what the next line answers, why, and what is running.
-    enum class Ask : uint8_t { Command, Name, Password, OldPassword, NewPassword, Again, WifiSsid, WifiPass };
+    enum class Ask : uint8_t { Command, Name, Password, OldPassword, NewPassword, Again, WifiSsid, WifiPass, ProgData };
     enum class Purpose : uint8_t { None, Login, Setup, ChangeOwn, Add, ChangeOther };
     enum class Work : uint8_t { None, Checking, Making };
     enum class Screen : uint8_t { Off, List, Ssid, Pass, Message };
@@ -214,6 +251,11 @@ private:
     void screenDraw();
     bool screenLine(uint16_t i, char* out, size_t cap);
     void message(const char* a, const char* b = "");
+    void progCommand(char** word, uint8_t words);
+    void progData(const char* line);
+    void progFail(const char* why, const char* what = "");
+    void progEnd();
+    bool progLine(uint16_t i, char* out, size_t cap);
     void lockTable() const { if (auth_.lock) auth_.lock(auth_.lockCtx); }
     void unlockTable() const { if (auth_.unlock) auth_.unlock(auth_.lockCtx); }
 
@@ -279,6 +321,17 @@ private:
     uint32_t statusSig_ = 0;        // the drawn status line's hash
     char msg_[80] = {};
     uint32_t nowMs_ = 0;
+
+    iPrograms* programs_ = nullptr;
+    char progName_[xProgramInfo::kMaxName + 1] = {};
+    uint32_t progBytes_ = 0;        // what `prog put` said
+    uint32_t progCrc_ = 0;
+    uint32_t progGot_ = 0;
+    uint32_t progRunning_ = 0;      // the CRC so far (zlib's, before the final xor)
+    uint32_t progAt_ = 0;           // the last upload line
+    bool progFailed_ = false;
+    bool progEnded_ = false;        // a line with '=' padding came: no more data
+    bool lineLong_ = false;         // the line being typed went past kLine
 };
 
 } // namespace idisplay

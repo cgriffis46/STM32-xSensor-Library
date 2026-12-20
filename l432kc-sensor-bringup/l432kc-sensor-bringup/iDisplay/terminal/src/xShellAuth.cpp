@@ -50,6 +50,10 @@ void xShell::rest() {
 }
 
 void xShell::cancel() {
+    if (ask_ == Ask::ProgData) {
+        if (programs_ != nullptr && !progFailed_) programs_->cancelUpload();
+        emitLine("upload cancelled: nothing saved");
+    }
     auth::wipe(pw_, sizeof pw_);
     check_.clear();
     maker_.clear();
@@ -106,6 +110,9 @@ void xShell::answer(char* line, uint32_t nowMs) {
     case Ask::WifiSsid:
     case Ask::WifiPass:
         wifiAnswer(line);
+        return;
+    case Ask::ProgData:
+        progData(line);
         return;
     case Ask::Name:
         if (line[0] == 0) return;
@@ -200,6 +207,10 @@ void xShell::authCommand(char** word, uint8_t words, uint32_t nowMs) {
     }
     if (strcmp(cmd, "wifi") == 0 && wifi_) {
         wifiCommand(word, words, nowMs);
+        return;
+    }
+    if (strcmp(cmd, "prog") == 0 && programs_) {
+        progCommand(word, words);
         return;
     }
     if (strcmp(cmd, "user") != 0 || words < 2) { emitLine("unknown command (help)"); return; }
