@@ -38,8 +38,16 @@ static const char* const kHelpAuth[] = {
     "wifi join             join a network by its SSID (admin)",
     "wifi forget           remove the stored network (admin)",
     "wifi setup            a screen to pick or type one (admin)",
+    "wifi ap               start the setup access point (admin)",
+    "wifi trace [n]        log the next n socket answers, 0 stops (admin)",
+    // The rest only with setPrograms().
+    "prog                  the stored programs",
+    "prog status           the running program, its passes and heap",
+    "prog run <name>       start a program (operator)",
+    "prog stop             stop it (operator)",
+    "prog put <name> <bytes> <crc32>  upload one (admin; tools/prog_upload.py)",
+    "prog rm <name>        remove a program (admin)",
 };
-static const uint16_t kHelpWifiLines = 6;
 static const uint16_t kHelpAuthLines = sizeof kHelpAuth / sizeof kHelpAuth[0];
 
 static const char* levelName(xHmiLevel l) {
@@ -142,6 +150,9 @@ void xShell::poll(uint32_t nowMs) {
             else { cancel(); emitLine("timed out"); }
             prompt();
         }
+        if (ask_ == Ask::ProgData && !progFailed_ && nowMs - progAt_ >= kUploadIdleMs) {
+            progFail("no line for 30 s");
+        }
         if (work_ != Work::None) {
             stepWork(nowMs);        // typing waits in the ring until it's done
             listMore();
@@ -192,6 +203,7 @@ void xShell::prompt() {
         case Ask::WifiSsid:    emit("SSID: "); return;
         case Ask::WifiPass:    emit("Wi-Fi password (empty: open): "); return;
         case Ask::Command:     emit(who_); emit("> "); return;
+        case Ask::ProgData:    return;                    // upload lines get no prompt
         }
         return;
     }
@@ -204,19 +216,21 @@ void xShell::input(uint8_t b, uint32_t nowMs) {
     if (b == '\n' && lastCr_) { lastCr_ = false; return; }
     lastCr_ = b == '\r';
     if (b == '\r' || b == '\n') {
-        emit("\r\n");
+        if (ask_ != Ask::ProgData) emit("\r\n");
         line_[lineLen_] = 0;
         lineLen_ = 0;
         if (listing_ != Listing::None) { listing_ = Listing::None; emitLine("(stopped)"); }
         if (authOn()) answer(line_, nowMs);
         else execute(line_, nowMs);
         auth::wipe(line_, sizeof line_);
+        lineLong_ = false;
         if (listing_ == Listing::None && work_ == Work::None) prompt();
         return;
     }
     if (b == 0x1B) { esc_ = 1; return; }
     if (b == 0x03) {                                    // Ctrl-C
         lineLen_ = 0;
+        lineLong_ = false;
         auth::wipe(line_, sizeof line_);
         listing_ = Listing::None;
         emit("^C\r\n");
@@ -228,8 +242,10 @@ void xShell::input(uint8_t b, uint32_t nowMs) {
         if (lineLen_ > 0) { --lineLen_; emit("\b \b"); }
         return;
     }
-    if (b < 0x20 || b > 0x7E || lineLen_ >= kLine) return;
+    if (b < 0x20 || b > 0x7E) return;
+    if (lineLen_ >= kLine) { lineLong_ = true; return; }
     line_[lineLen_++] = (char)b;
+    if (ask_ == Ask::ProgData) return;              // upload lines aren't echoed
     // A PIN or a password is echoed as stars.
     const bool secret = (lineLen_ > 4 && strncmp(line_, "pin ", 4) == 0) ||
         (authOn() && ask_ != Ask::Command && ask_ != Ask::Name && ask_ != Ask::WifiSsid);
@@ -305,7 +321,23 @@ void xShell::listMore() {
         char line[160];
         switch (listing_) {
         case Listing::Help:
-            emitLine(authOn() ? kHelpAuth[i] : kHelp[i]);
+            if (authOn()) {
+                const char* h = kHelpAuth[i];
+                if (strncmp(h, "wifi", 4) == 0 && wifi_ == nullptr) break;
+                if (strncmp(h, "prog", 4) == 0 && programs_ == nullptr) break;
+                emitLine(h);
+            } else {
+                emitLine(kHelp[i]);
+            }
+            break;
+        case Listing::Programs:
+        case Listing::ProgStatus:
+            if (!progLine(i, line, sizeof line)) {
+                if (listing_ == Listing::Programs && i == 0) emitLine("no programs");
+                listEnd_ = listAt_;         // the end: the next pass closes the listing
+            } else {
+                emitLine(line);
+            }
             break;
         case Listing::Users:
             if (userLine(i, line, sizeof line)) emitLine(line);
@@ -419,12 +451,12 @@ void xShell::execute(char* line, uint32_t nowMs) {
         if (!loggedIn_) { emitLine("log in first"); return; }
         if (!refreshUser()) return;         // removed meanwhile: logged out
     }
-    char* word[4] = {nullptr, nullptr, nullptr, nullptr};
+    char* word[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
     uint8_t words = 0;
     for (char* p = line; *p;) {
         while (*p == ' ' || *p == '\t') *p++ = 0;
         if (!*p) break;
-        if (words == 4) { emitLine("too many words"); return; }
+        if (words == 5) { emitLine("too many words"); return; }
         word[words++] = p;
         while (*p && *p != ' ' && *p != '\t') ++p;
     }
@@ -440,7 +472,7 @@ void xShell::execute(char* line, uint32_t nowMs) {
     }
     if (strcmp(cmd, "help") == 0) {
         listing_ = Listing::Help; listAt_ = 0;
-        listEnd_ = authOn() ? (uint16_t)(kHelpAuthLines - (wifi_ ? 0 : kHelpWifiLines)) : kHelpLines;
+        listEnd_ = authOn() ? kHelpAuthLines : kHelpLines;
     } else if (strcmp(cmd, "tags") == 0) {
         listing_ = Listing::Tags; listAt_ = 0; listEnd_ = hmi_.layout().tagCount;
     } else if (strcmp(cmd, "get") == 0 && words == 2) {

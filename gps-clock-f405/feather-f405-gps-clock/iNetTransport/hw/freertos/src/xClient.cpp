@@ -172,6 +172,11 @@ bool xClient::connected() const {
     return (b & Net::kEvConnected) != 0 && (b & Net::kEvClosed) == 0;
 }
 
+bool xClient::closed() const {
+    if (s_ < 0) return true;
+    return (xEventGroupGetBits(net_.slot(s_).ev) & Net::kEvClosed) != 0;
+}
+
 // The Close request is always sent, even if the socket already shows
 // Closed (the peer closed it): the device then makes sure the chip's
 // socket is closed too, and answers Closed again. A close that hasn't
